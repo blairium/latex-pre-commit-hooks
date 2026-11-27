@@ -6,8 +6,10 @@ def clean_latex(filenames):
     # 1. Matches \cite{...} and \citep{...} across lines, including NBSPs (\xa0)
     cite_content_regex = re.compile(r"\\(cite|citep)\{([\s\S]*?)\}")
 
-    # 2. Matches [not tilde or newline or opening bracket] followed by \cref
-    cref_spacing_regex = re.compile(r"([^~\n\(\[])\\cref")
+    # 2. Matches the gap (spaces, optionally a tilde, or nothing) between a word
+    # and \cref, so that it is replaced by a single tilde. Indentation, opening
+    # brackets, and table separators are left alone.
+    cref_spacing_regex = re.compile(r"(?<=[^\s~(\[{&])(?:[ \t]*~[ \t]*|[ \t]*)(?=\\cref)")
 
     # 3. Matches ( followed by any number of spaces or tildes then \cref
     # This targets "( \cref" and "(~\cref"
@@ -31,9 +33,8 @@ def clean_latex(filenames):
             # "( \cref" -> "(\cref"
             new_content = cref_parenthesis_cleanup.sub(r"(\\cref", new_content)
 
-            # Step B2: General Spacing - Ensure ~ before \cref
-            # (unless it's preceded by a newline, tilde, (, or [)
-            new_content = cref_spacing_regex.sub(r"\1~\\cref", new_content)
+            # Step B2: General Spacing - Exactly one ~ between a word and \cref
+            new_content = cref_spacing_regex.sub("~", new_content)
 
             if content != new_content:
                 with open(filename, "w", encoding="utf-8", newline="") as f:
